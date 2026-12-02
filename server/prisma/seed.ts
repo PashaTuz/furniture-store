@@ -59,7 +59,7 @@ async function main() {
             name: "Батурін", imageUrl: "/colors/Baturin 0558.jpg"
           },
           {
-            name: "Бетоний кмінь", imageUrl: "/colors/Betoniy kaminy 0559.jpg"
+            name: "Бетоний кмінь", imageUrl: "/colors/Betoniy kaminy.jpg"
           },
           {
             name: "Біла Аляска", imageUrl: "/colors/Bila aliaska 0440.jpg"
@@ -104,7 +104,7 @@ async function main() {
             name: "Дуб ансберг світлий", imageUrl: "/colors/Dub ansberg svitliy 0348.jpg"
           },
           {
-            name: "Дуб ансберг темний", imageUrl: "/colors/Dub ansberg temniy 0347.jpg"
+            name: "Дуб ансберг темний", imageUrl: "/colors/Dub ansberg temniy  0347.jpg"
           },
           {
             name: "Дуб античний", imageUrl: "/colors/Dub antichniy 0319.jpg"
@@ -176,10 +176,10 @@ async function main() {
             name: "Дуб венге", imageUrl: "/colors/Dub venge 0028.jpg"
           },
           {
-            name: "Дуб венге магія", imageUrl: "/colors/Dub venge magiya 0282.jpg"
+            name: "Дуб венге магія", imageUrl: "/colors/Dub venge magiya0282.jpg"
           },
           {
-            name: "Дуб ясний", imageUrl: "/colors/Dub yasniy 0022.jpg"
+            name: "Дуб ясний", imageUrl: "/colors/Dub yasniy 0022.jpeg"
           },
           {
             name: "Дуб золотий", imageUrl: "/colors/Dub zolotiy 0475.jpg"
@@ -245,7 +245,7 @@ async function main() {
             name: "Індіго", imageUrl: "/colors/Indigo 0420.jpg"
           },
           {
-            name: "Іржавий камінь", imageUrl: "/colors/Irzhaviy kamin 0524.jpg"
+            name: "Іржавий камінь", imageUrl: "/colors/Irzhaviy kamin.jpg"
           },
           {
             name: "Кам'янець", imageUrl: "/colors/Kamiyanets 0528.jpg"
@@ -326,13 +326,13 @@ async function main() {
             name: "Ріголето темний", imageUrl: "/colors/Rigoleto temniy 0432.jpg"
           },
           {
-            name: "Сакура", imageUrl: "/colors/Sacura 0086.jpg"
+            name: "Сакура", imageUrl: "/colors/Sacura  0086.jpg"
           },
           {
             name: "Севілей", imageUrl: "/colors/Sevilay 0514.jpg"
           },
           {
-            name: "Шовковий камінь", imageUrl: "/colors/Shovkoviy kamin 0558.jpg"
+            name: "Шовковий камінь", imageUrl: "/colors/Shovkoviy kamin.jpg"
           },
           {
             name: "Симфонія", imageUrl: "/colors/Simfonia 0438.jpg"
@@ -407,7 +407,7 @@ async function main() {
             name: "Ясен Сніжний", imageUrl: "/colors/Yasen Snijniy 0364.jpg"
           },
           {
-            name: "Явір", imageUrl: "/colors/Yavir 0233.jpg"
+            name: "Явір", imageUrl: "/colors/Yavir 0233.png"
           },
           {
             name: "Юкон", imageUrl: "/colors/Yukon 0523.jpg"
