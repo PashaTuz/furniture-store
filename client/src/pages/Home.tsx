@@ -1,12 +1,16 @@
 import { Link } from "react-router-dom";
+import ProductGridSkeleton from "../components/ProductGridSkeleton";
 import { useProducts } from "../hooks/useProducts";
 
 export default function Home() {
   const { data: products = [], isLoading } = useProducts();
 
   if (isLoading) return (
-    <div className="text-center py-20 text-peach-900 font-medium animate-pulse text-xl">
-      Завантаження каталогу затишку... 🛋️
+    <div className="pb-10">
+      <h2 className="text-2xl md:text-4xl font-bold mb-8 text-peach-900 tracking-tight text-center md:text-left">
+        🏠 Наш каталог меблів
+      </h2>
+      <ProductGridSkeleton />
     </div>
   );
 
