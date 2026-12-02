@@ -9,6 +9,15 @@ import type { Product } from "../types/product";
  * loading, error та empty (порожній каталог).
  * Картку товару (ProductCard) і grid винесемо окремо в задачі #43.
  */
+// Фото товарів лежать у public/products (така сама логіка, як на головній сторінці).
+// Якщо фото для товару немає, беремо картинку першого кольору.
+function getProductImage(product: Product): string | undefined {
+  const name = product.name.toLowerCase();
+  if (name.includes("пуф")) return "/products/pufik/puf 5v1.jpg";
+  if (name.includes("стіл")) return "/products/stil/transformer.jpg";
+  return product.colors.find((c) => c.imageUrl)?.imageUrl ?? undefined;
+}
+
 export default function Catalog() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -66,7 +75,7 @@ export default function Catalog() {
             // Мінімальна ціна серед усіх розмірів (якщо розмірів немає — ціну не показуємо)
             const prices = product.sizes.map((s) => s.price);
             const minPrice = prices.length > 0 ? Math.min(...prices) : null;
-            const image = product.colors.find((c) => c.imageUrl)?.imageUrl;
+            const image = getProductImage(product);
 
             return (
               <li
