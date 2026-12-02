@@ -1,64 +1,32 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-
-//1. описю форму об'єктів(типи), шоб ТС не давав помилки
-// це має зходитись з схемою прізми
-interface Size {
-  id: string;
-  name: string;
-  price: number;
-  comment?: string; //знак питання це коментар який може бути пустий
-}
-
-interface Color {
-  id: string;
-  name: string;
-  imageUrl: string;
-}
-
-interface ProductData {
-  id: string;
-  name: string;
-  description: string;
-  sizes: Size[];
-  colors: Color[];
-}
+import { useProduct } from "../hooks/useProducts";
 
 export default function Product() {
 // 2 - витягуємо ID товару з адресної строки(приклад , /product/123)
   const { id } = useParams();
-//3 - створюю стан, де будуть зберігатись дані про товар після завантаження
-  const [product, setProduct] = useState<ProductData | null>(null);
-//  стан який буде підсвічувати колір який вибрав користувач
-  const [selectedColor, setSelectedColor] =  useState<string | null>(null);
+// 3 - дані товару завантажує React Query (кеш, стани завантаження і помилки вже всередині)
+  const { data: product, isLoading, isError } = useProduct(id);
+//  вибраний колір підсвічується; зберігаємо його разом з id товару,
+//  тож при переході на інший товар вибір скидається сам (без setState в useEffect)
+  const [selection, setSelection] = useState<{ productId: string | undefined; colorId: string } | null>(null);
+  const selectedColor = selection && selection.productId === id ? selection.colorId : null;
 
-
-//4 - useEffect запустить код один раз при відкриті сторінки 
+//4 - при переході на інший товар прокручуємо сторінку вгору
   useEffect(() => {
-    //прокрутка в гору
     window.scrollTo(0, 0);
-
-// тут роблю виклик до сервера(бакенда), щоб отримати дані з бази
-    fetch(`http://localhost:5000/api/products/${id}`)
-      .then((res) => res.json()) // переведення відповідь від сервера в норм код для читння
-      .then((data) => setProduct(data))//кидаємо  дані в наш стан "product"
-      .catch((err) => console.error("помилка при завантажені:", err));
-  //функція очищення 
-return () => {
-  setProduct(null);
-  setSelectedColor(null);
-};
-}, [id]);
+  }, [id]);
 
 // 5 -поки дані загружаються (product тоді null), показую текст
-  if (!product) return <div className = "text-center mt-10">Завантаження...</div>
+  if (isLoading) return <div className = "text-center mt-10">Завантаження...</div>
+  if (isError || !product) return <div className = "text-center mt-10 text-red-600">Не вдалося завантажити товар. Спробуйте пізніше.</div>
 
   return (
     <div className="max-w-4xl mx-auto p-6">
       {/*Вивожу назву товару та опис*/}
       <h2 className="text-3xl font-bold text-center mb-6">{product.name}</h2>
       <p className= "text-peach-900/70 text-center mb-10 max-w-2xl mx-auto leading-relaxed whitespace-pre-line">
-        {product.description.replaceAll('/n', '\n')}
+        {(product.description ?? '').replaceAll('/n', '\n')}
       </p>
 
       {/*блок вибора кольору */}
@@ -68,7 +36,7 @@ return () => {
           {product.colors && product.colors.map((color) => (
             <div 
               key={color.id}
-              onClick={() => setSelectedColor(color.id)}
+              onClick={() => setSelection({ productId: id, colorId: color.id })}
               className={`group cursor-pointer flex flex-col items-center w-24 transition-all ${
                 selectedColor === color.id ? 'scale-110' : 'opacity-80 hover:opacity-100'
               }`}
@@ -77,8 +45,8 @@ return () => {
                 selectedColor === color.id ? 'border-peach-500 shadow-lg' : 'border-transparent group-hover:border-peach-200'
               }`}>
                 <img
-                  src={color.imageUrl}
-                  alt={color.name}
+                  src={color.imageUrl ?? undefined}
+                  alt={color.name ?? ""}
                   className="w-full h-full object-cover"
                 />
               </div>

@@ -1,42 +1,16 @@
-import { useEffect, useState } from "react";
-import api from "../api/axios";
-import type { Product } from "../types/product";
+import { useProducts } from "../hooks/useProducts";
 import ProductGrid from "../components/ProductGrid";
 
 /**
  * Сторінка /catalog.
- * Завантажує товари через спільний axios-інстанс і показує три стани:
+ * Завантажує товари через React Query (useProducts) і показує три стани:
  * loading, error та empty (порожній каталог).
  * Саму сітку і картки товарів рендерять ProductGrid та ProductCard.
  */
 export default function Catalog() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data: products = [], isLoading, isError } = useProducts();
 
-  useEffect(() => {
-    // Прапорець, щоб не оновлювати стан після розмонтування компонента
-    let cancelled = false;
-
-    api
-      .get<Product[]>("/products")
-      .then((res) => {
-        if (!cancelled) setProducts(res.data);
-      })
-      .catch((err) => {
-        console.error("Помилка завантаження каталогу:", err);
-        if (!cancelled) setError("Не вдалося завантажити каталог. Спробуйте пізніше.");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="text-center py-20 text-peach-900 font-medium animate-pulse text-xl">
         Завантаження каталогу... 🛋️
@@ -44,9 +18,9 @@ export default function Catalog() {
     );
   }
 
-  if (error) {
+  if (isError) {
     return (
-      <div className="text-center py-20 text-red-600 font-medium text-lg">{error}</div>
+      <div className="text-center py-20 text-red-600 font-medium text-lg">Не вдалося завантажити каталог. Спробуйте пізніше.</div>
     );
   }
 
