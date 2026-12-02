@@ -1,22 +1,30 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createProduct,
   fetchProduct,
   fetchProducts,
   type CreateProductPayload,
+  type ProductFilters,
 } from "../api/products";
 
-// Ключі кешу: за ними React Query розрізняє й оновлює дані
+// Ключі кешу: за ними React Query розрізняє й оновлює дані.
+// Усі вони починаються з ["products"], тож invalidateQueries(productKeys.all) скидає все одразу.
 export const productKeys = {
   all: ["products"] as const,
-  detail: (id: string) => ["products", id] as const,
+  list: (filters: ProductFilters) => ["products", "list", filters] as const,
+  detail: (id: string) => ["products", "detail", id] as const,
 };
 
-/** Список усіх товарів (Home, Catalog). Кешується, тож повторні заходи не вантажать сервер. */
-export function useProducts() {
+/**
+ * Список товарів (Home, Catalog) з необов'язковими фільтрами.
+ * Кожна комбінація фільтрів кешується окремо; поки вантажаться нові результати,
+ * на екрані лишаються попередні (без «миготіння» під час набору в пошуку).
+ */
+export function useProducts(filters: ProductFilters = {}) {
   return useQuery({
-    queryKey: productKeys.all,
-    queryFn: fetchProducts,
+    queryKey: productKeys.list(filters),
+    queryFn: () => fetchProducts(filters),
+    placeholderData: keepPreviousData,
   });
 }
 

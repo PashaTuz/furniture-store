@@ -3,6 +3,11 @@ import type { Product } from "../types/product";
 
 // Усі запити до /products в одному місці. Їх викликає React Query (див. hooks/useProducts.ts).
 
+export interface ProductFilters {
+  search?: string;
+  category?: string;
+}
+
 export interface CreateProductPayload {
   name: string;
   description: string;
@@ -11,8 +16,13 @@ export interface CreateProductPayload {
   colors: { imageUrl: string }[];
 }
 
-export async function fetchProducts(): Promise<Product[]> {
-  const res = await api.get<Product[]>("/products");
+// Порожні фільтри не передаємо, щоб не забруднювати URL (?search=&category=)
+export async function fetchProducts(filters: ProductFilters = {}): Promise<Product[]> {
+  const params: Record<string, string> = {};
+  if (filters.search) params.search = filters.search;
+  if (filters.category) params.category = filters.category;
+
+  const res = await api.get<Product[]>("/products", { params });
   return res.data;
 }
 
