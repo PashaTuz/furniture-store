@@ -21,6 +21,9 @@ export default function Product() {
     window.scrollTo(0, 0);
   }, [id]);
 
+  // Картинки, які не завантажились (немає файлу) — для них показуємо кружечок з кольором
+  const [brokenImages, setBrokenImages] = useState<string[]>([]);
+
   if (isLoading) return <div className="text-center mt-10">Завантаження...</div>;
   if (isError || !product)
     return (
@@ -32,7 +35,9 @@ export default function Product() {
   const selectedColor = product.colors.find((c) => c.id === current?.colorId) ?? null;
   const selectedSize = product.sizes.find((s) => s.id === current?.sizeId) ?? null;
   // Фото: вибраний колір показуємо як велику картинку, інакше — головне фото товару
-  const mainImage = selectedColor?.imageUrl ?? getProductImage(product);
+  const colorImage =
+    selectedColor?.imageUrl && !brokenImages.includes(selectedColor.imageUrl) ? selectedColor.imageUrl : null;
+  const mainImage = colorImage ?? getProductImage(product);
   const minPrice = getMinPrice(product);
 
   return (
@@ -88,11 +93,16 @@ export default function Product() {
                         selectedColor?.id === color.id ? "border-peach-500 shadow-lg" : "border-transparent"
                       }`}
                     >
-                      <img
-                        src={color.imageUrl ?? undefined}
-                        alt={color.name ?? ""}
-                        className="w-full h-full object-cover"
-                      />
+                      {color.imageUrl && !brokenImages.includes(color.imageUrl) ? (
+                        <img
+                          src={color.imageUrl}
+                          alt={color.name ?? ""}
+                          className="w-full h-full object-cover"
+                          onError={() => setBrokenImages((prev) => [...prev, color.imageUrl as string])}
+                        />
+                      ) : (
+                        <span className="block w-full h-full" style={{ backgroundColor: color.hex ?? "#d6c3b3" }} />
+                      )}
                     </span>
                     <span className="text-[10px] text-center leading-tight font-medium text-peach-900">
                       {color.name}
