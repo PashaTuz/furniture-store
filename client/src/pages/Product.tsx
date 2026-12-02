@@ -1,91 +1,147 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useProduct } from "../hooks/useProducts";
+import { getMinPrice, getProductImage } from "../utils/product";
 
 export default function Product() {
-// 2 - витягуємо ID товару з адресної строки(приклад , /product/123)
+  // ID товару з адреси (/product/123)
   const { id } = useParams();
-// 3 - дані товару завантажує React Query (кеш, стани завантаження і помилки вже всередині)
+  // Дані товару завантажує React Query (кеш, loading і error всередині)
   const { data: product, isLoading, isError } = useProduct(id);
-//  вибраний колір підсвічується; зберігаємо його разом з id товару,
-//  тож при переході на інший товар вибір скидається сам (без setState в useEffect)
-  const [selection, setSelection] = useState<{ productId: string | undefined; colorId: string } | null>(null);
-  const selectedColor = selection && selection.productId === id ? selection.colorId : null;
+  // Вибір зберігаємо разом з id товару, тож при переході на інший товар він скидається сам
+  const [selection, setSelection] = useState<{
+    productId: string | undefined;
+    colorId?: string;
+    sizeId?: string;
+  } | null>(null);
+  const current = selection && selection.productId === id ? selection : null;
 
-//4 - при переході на інший товар прокручуємо сторінку вгору
+  // При переході на інший товар прокручуємо сторінку вгору
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [id]);
 
-// 5 -поки дані загружаються (product тоді null), показую текст
-  if (isLoading) return <div className = "text-center mt-10">Завантаження...</div>
-  if (isError || !product) return <div className = "text-center mt-10 text-red-600">Не вдалося завантажити товар. Спробуйте пізніше.</div>
+  // Картинки, які не завантажились (немає файлу) — для них показуємо кружечок з кольором
+  const [brokenImages, setBrokenImages] = useState<string[]>([]);
+
+  if (isLoading) return <div className="text-center mt-10">Завантаження...</div>;
+  if (isError || !product)
+    return (
+      <div className="text-center mt-10 text-red-600">
+        Не вдалося завантажити товар. Спробуйте пізніше.
+      </div>
+    );
+
+  const selectedColor = product.colors.find((c) => c.id === current?.colorId) ?? null;
+  const selectedSize = product.sizes.find((s) => s.id === current?.sizeId) ?? null;
+  // Фото: вибраний колір показуємо як велику картинку, інакше — головне фото товару
+  const colorImage =
+    selectedColor?.imageUrl && !brokenImages.includes(selectedColor.imageUrl) ? selectedColor.imageUrl : null;
+  const mainImage = colorImage ?? getProductImage(product);
+  const minPrice = getMinPrice(product);
 
   return (
-    <div className="max-w-4xl mx-auto p-6">
-      {/*Вивожу назву товару та опис*/}
-      <h2 className="text-3xl font-bold text-center mb-6">{product.name}</h2>
-      <p className= "text-peach-900/70 text-center mb-10 max-w-2xl mx-auto leading-relaxed whitespace-pre-line">
-        {(product.description ?? '').replaceAll('/n', '\n')}
-      </p>
+    <div className="max-w-5xl mx-auto p-6">
+      <Link to="/catalog" className="text-peach-500 hover:text-peach-900 font-medium transition-colors">
+        ← Назад до каталогу
+      </Link>
 
-      {/*блок вибора кольору */}
-      <div className="mb-10">
-        <h3 className="text-xl font-bold text-peach-900 mb-4 text-center">Доступні кольори та матеріали:</h3>
-        <div className="flex flex-wrap justify-center gap-3">
-          {product.colors && product.colors.map((color) => (
-            <div 
-              key={color.id}
-              onClick={() => setSelection({ productId: id, colorId: color.id })}
-              className={`group cursor-pointer flex flex-col items-center w-24 transition-all ${
-                selectedColor === color.id ? 'scale-110' : 'opacity-80 hover:opacity-100'
-              }`}
-            >
-              <div className={`w-16 h-16 rounded-full overflow-hidden border-2 mb-2 transition-colors ${
-                selectedColor === color.id ? 'border-peach-500 shadow-lg' : 'border-transparent group-hover:border-peach-200'
-              }`}>
-                <img
-                  src={color.imageUrl ?? undefined}
-                  alt={color.name ?? ""}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <span className="text-[10px] text-center leading-tight font-medium text-peach-900">
-                {color.name}
-              </span>
-            </div> 
-            ))}
+      <div className="grid md:grid-cols-2 gap-10 mt-6">
+        {/* Фото */}
+        <div className="rounded-[2rem] overflow-hidden bg-peach-50 border border-peach-100 self-start">
+          {mainImage ? (
+            <img src={mainImage} alt={product.name} className="w-full aspect-square object-cover" />
+          ) : (
+            <div className="aspect-square flex items-center justify-center text-peach-900/40">Немає фото</div>
+          )}
         </div>
-      </div>
-      
-      {/*блок з розмірною сіткою*/}
-      <div className="grid gap-4">
-        {/* 6 - цикл .map перебирає всі розміри які доступні в базі і створює для кожного блоку*/}
-        {product.sizes.map((size) => (
-          <div 
-            key={size.id}
-            className="flex justify-between items-center p-4 border rounded-lg hover:bg-slate-50 transition-colors"
-          >
-            <div>
-              {/* вивід назви розміру приклад - 700x2000*/}
-              <span className="font-medium text-lg text-slate-800">{size.name}</span>
 
-              {/* 7 - умова: якшо коментарій існує в базі, має показати його під назвою*/}
-              {size.comment && (
-                <p className="text-sm text-blue-600 italic font-light">
-                  {size.comment}
-                </p>
-              )}
+        {/* Інформація */}
+        <div>
+          <p className="text-sm text-peach-500 font-medium mb-1">{product.category}</p>
+          <h1 className="text-3xl font-bold text-peach-900 mb-3">{product.name}</h1>
+
+          <p className="text-2xl font-extrabold text-peach-500 mb-6">
+            {selectedSize
+              ? `${selectedSize.price} грн`
+              : minPrice !== null
+                ? `від ${minPrice} грн`
+                : "Ціна уточнюється"}
+          </p>
+
+          <p className="text-peach-900/70 leading-relaxed whitespace-pre-line mb-8">
+            {(product.description ?? "").replaceAll("/n", "\n")}
+          </p>
+
+          {product.colors.length > 0 && (
+            <div className="mb-8">
+              <h2 className="text-lg font-bold text-peach-900 mb-3">
+                Колір / матеріал{selectedColor?.name ? `: ${selectedColor.name}` : ""}
+              </h2>
+              <div className="flex flex-wrap gap-3">
+                {product.colors.map((color) => (
+                  <button
+                    key={color.id}
+                    type="button"
+                    onClick={() => setSelection({ ...current, productId: id, colorId: color.id })}
+                    className={`flex flex-col items-center w-20 transition-all ${
+                      selectedColor?.id === color.id ? "scale-110" : "opacity-80 hover:opacity-100"
+                    }`}
+                  >
+                    <span
+                      className={`w-16 h-16 rounded-full overflow-hidden border-2 mb-1 ${
+                        selectedColor?.id === color.id ? "border-peach-500 shadow-lg" : "border-transparent"
+                      }`}
+                    >
+                      {color.imageUrl && !brokenImages.includes(color.imageUrl) ? (
+                        <img
+                          src={color.imageUrl}
+                          alt={color.name ?? ""}
+                          className="w-full h-full object-cover"
+                          onError={() => setBrokenImages((prev) => [...prev, color.imageUrl as string])}
+                        />
+                      ) : (
+                        <span className="block w-full h-full" style={{ backgroundColor: color.hex ?? "#d6c3b3" }} />
+                      )}
+                    </span>
+                    <span className="text-[10px] text-center leading-tight font-medium text-peach-900">
+                      {color.name}
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
-              
-            <div className="text-right">
-              {/* 8 - вивожу ціну і додаю 'грн' тектсом*/}
-              <span className="text-xl font-bold text-orange-600">
-                {size.price} грн
-              </span>
+          )}
+
+          {product.sizes.length > 0 && (
+            <div>
+              <h2 className="text-lg font-bold text-peach-900 mb-3">Розміри та ціни</h2>
+              <ul className="grid gap-3">
+                {product.sizes.map((size) => (
+                  <li key={size.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelection({ ...current, productId: id, sizeId: size.id })}
+                      className={`w-full flex justify-between items-center p-4 border-2 rounded-xl text-left transition-colors ${
+                        selectedSize?.id === size.id
+                          ? "border-peach-500 bg-peach-50"
+                          : "border-peach-100 hover:bg-peach-50"
+                      }`}
+                    >
+                      <span>
+                        <span className="font-medium text-peach-900">{size.name}</span>
+                        {size.comment && (
+                          <span className="block text-sm text-peach-900/60 italic font-light">{size.comment}</span>
+                        )}
+                      </span>
+                      <span className="text-lg font-bold text-peach-500 whitespace-nowrap">{size.price} грн</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
-          </div>
-        ))}
+          )}
+        </div>
       </div>
     </div>
   );
