@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { useProducts } from "../hooks/useProducts";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import CatalogFilters from "../components/CatalogFilters";
+import ProductGridSkeleton from "../components/ProductGridSkeleton";
 import ProductGrid from "../components/ProductGrid";
 
 /**
@@ -70,8 +71,11 @@ export default function Catalog() {
 
   if (isLoading) {
     return (
-      <div className="text-center py-20 text-peach-900 font-medium animate-pulse text-xl">
-        Завантаження каталогу... 🛋️
+      <div className="pb-10">
+        <h1 className="text-2xl md:text-4xl font-bold mb-8 text-peach-900 tracking-tight text-center md:text-left">
+          Каталог меблів
+        </h1>
+        <ProductGridSkeleton />
       </div>
     );
   }
