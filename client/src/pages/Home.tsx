@@ -1,31 +1,10 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-
-interface Product {
-  id: string;
-  name: string;
-  image: string;
-  sizes: { price: number }[];
-}
+import { useProducts } from "../hooks/useProducts";
 
 export default function Home() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: products = [], isLoading } = useProducts();
 
-  useEffect(() => {
-    fetch("http://localhost:5000/api/products")
-      .then((res) => res.json())
-      .then((data) => {
-        setProducts(data);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error("Помилка завантаження:", err);
-        setLoading(false);
-      });
-  }, []);
-
-  if (loading) return (
+  if (isLoading) return (
     <div className="text-center py-20 text-peach-900 font-medium animate-pulse text-xl">
       Завантаження каталогу затишку... 🛋️
     </div>
