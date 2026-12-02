@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useProduct } from "../hooks/useProducts";
+import ProductPageSkeleton from "../components/ProductPageSkeleton";
 import { getMinPrice, getProductImage } from "../utils/product";
 
 export default function Product() {
@@ -24,7 +25,7 @@ export default function Product() {
   // Картинки, які не завантажились (немає файлу) — для них показуємо кружечок з кольором
   const [brokenImages, setBrokenImages] = useState<string[]>([]);
 
-  if (isLoading) return <div className="text-center mt-10">Завантаження...</div>;
+  if (isLoading) return <ProductPageSkeleton />;
   if (isError || !product)
     return (
       <div className="text-center mt-10 text-red-600">
