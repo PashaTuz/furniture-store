@@ -90,6 +90,7 @@ export default function Header() {
           <nav className="flex flex-col gap-5 text-xl font-bold text-peach-900">
             {/* onClick={() => setIsOpen(false)} потрібен, щоб меню ховалося після переходу на іншу сторінку */}
             <Link onClick={() => setIsOpen(false)} to="/" className="hover:translate-x-2 transition-transform hover:text-peach-500 flex items-center gap-3">🏠 Головна</Link>
+            <Link onClick={() => setIsOpen(false)} to="/catalog" className="hover:translate-x-2 transition-transform hover:text-peach-500 flex items-center gap-3">🛋️ Каталог</Link>
             <Link onClick={() => setIsOpen(false)} to="/cart" className="hover:translate-x-2 transition-transform hover:text-peach-500 flex items-center gap-3">🛒 Мій кошик</Link>
             
             {/* МОБІЛЬНА ЛОГІКА АВТОРИЗАЦІЇ */}
