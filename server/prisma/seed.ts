@@ -6,9 +6,15 @@ async function main() {
   // --- Етап 1: очищення бази ---
   //Видаляємо дані спочатку ті шов кінці і тка до верху, шоб не зламати зв'язок (Foreign Keys)
   // спочатку видаляю залежності таблиці розмір і кольори, потімтовари
-  await prisma.productSize.deleteMany();
-  await prisma.productColor.deleteMany();
-  await prisma.product.deleteMany();
+  // Замовлення посилаються на товари (FK RESTRICT), тому їх видаляємо першими.
+  // Все в одній транзакції: або видаляється все, або нічого.
+  await prisma.$transaction([
+    prisma.orderItem.deleteMany(),
+    prisma.order.deleteMany(),
+    prisma.productSize.deleteMany(),
+    prisma.productColor.deleteMany(),
+    prisma.product.deleteMany(),
+  ]);
   console.log("Старе видалив, залив нового товару...");
 
   // ---Етап 2 створення стола ---
