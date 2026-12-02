@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import api from '../api/axios';
+import { useCreateProduct } from '../hooks/useProducts';
 
 interface PhotoInput {
   imageUrl: string;
@@ -12,6 +13,7 @@ interface SizeInput {
 }
 
 export default function Admin() {
+  const createProduct = useCreateProduct();
   // --- ОСНОВНІ ПОЛЯ ТОВАРУ ---
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -119,7 +121,7 @@ export default function Admin() {
     setSubmitting(true);
 
     try {
-      await api.post('/products', {
+      await createProduct.mutateAsync({
         name,
         description,
         category,
