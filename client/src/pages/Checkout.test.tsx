@@ -13,7 +13,7 @@ const pouf = sampleItem({ key: "p2:s1:c1", productId: "p2", sizeId: "s9", name: 
 const page = (
   <Routes>
     <Route path="/checkout" element={<Checkout />} />
-    <Route path="/catalog" element={<p>catalog page</p>} />
+    <Route path="/order-success/:id" element={<p>success page</p>} />
   </Routes>
 );
 const render = (items = [sampleItem(), pouf]) => renderWithProviders(page, items, "/checkout");
@@ -63,12 +63,12 @@ describe("Checkout", () => {
     expect(post).not.toHaveBeenCalled();
   });
 
-  it("успіх: відправляє правильне тіло, очищає кошик і веде в каталог", async () => {
+  it("успіх: відправляє правильне тіло, очищає кошик і веде на сторінку успіху", async () => {
     post.mockResolvedValue({ data: { id: 42, total: 18480 } });
     const { store } = render();
     await fillForm({ ...goodForm, comment: "Після 18" });
     await submit();
-    expect(await screen.findByText("catalog page")).toBeInTheDocument();
+    expect(await screen.findByText("success page")).toBeInTheDocument();
     expect(post).toHaveBeenCalledWith("/orders", {
       shippingAddress: "Варшава, вул. Квіткова 12; тел.: +48600123456; коментар: Після 18",
       items: [
@@ -77,7 +77,6 @@ describe("Checkout", () => {
       ],
     });
     expect(store.getState().cart.items).toEqual([]);
-    expect(screen.getByRole("status")).toHaveTextContent("Замовлення №42 оформлено");
   });
 
   it("помилка сервера: показує її, кошик НЕ очищується, дані форми лишаються", async () => {
@@ -88,7 +87,7 @@ describe("Checkout", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Адреса доставки занадто коротка");
     expect(store.getState().cart.items).toHaveLength(2);
     expect(screen.getByLabelText("Місто")).toHaveValue("Варшава");
-    expect(screen.queryByText("catalog page")).not.toBeInTheDocument();
+    expect(screen.queryByText("success page")).not.toBeInTheDocument();
   });
 
   it("помилка мережі показує повідомлення про зв'язок", async () => {
@@ -110,7 +109,7 @@ describe("Checkout", () => {
     await userEvent.click(button);
     expect(post).toHaveBeenCalledTimes(1);
     resolveOrder({ data: { id: 1 } });
-    await waitFor(() => expect(screen.getByText("catalog page")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("success page")).toBeInTheDocument());
   });
 
   it("після помилки можна спробувати ще раз", async () => {
@@ -121,7 +120,7 @@ describe("Checkout", () => {
     await submit();
     await screen.findByRole("alert");
     await submit();
-    expect(await screen.findByText("catalog page")).toBeInTheDocument();
+    expect(await screen.findByText("success page")).toBeInTheDocument();
     expect(post).toHaveBeenCalledTimes(2);
   });
 });

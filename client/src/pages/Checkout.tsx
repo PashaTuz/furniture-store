@@ -5,7 +5,6 @@ import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { clearCart, selectCartCount, selectCartTotal } from "../store/cartSlice";
 import { setShippingDetails } from "../store/checkoutSlice";
 import { checkoutSchema, type CheckoutDetails, type CheckoutFormValues } from "../schemas/checkout";
-import { useToast } from "../components/toast/ToastContext";
 import { buildOrderPayload, getOrderErrorMessage } from "../api/orders";
 import { useCreateOrder } from "../hooks/useOrders";
 
@@ -19,7 +18,6 @@ export default function Checkout() {
   const count = useAppSelector(selectCartCount);
   const saved = useAppSelector((state) => state.checkout.details);
   const dispatch = useAppDispatch();
-  const { showToast } = useToast();
   const navigate = useNavigate();
   const createOrder = useCreateOrder();
 
@@ -32,6 +30,10 @@ export default function Checkout() {
     // Якщо користувач уже вводив дані (і повернувся) — підставляємо їх
     defaultValues: saved ?? { city: "", address: "", phone: "", comment: "" },
   });
+
+  // Замовлення вже оформлено: кошик очистився, а роутер ще переходить на сторінку успіху —
+  // не показуємо на цю мить «Нічого оформлювати»
+  if (items.length === 0 && createOrder.isSuccess) return null;
 
   if (items.length === 0) {
     return (
@@ -50,9 +52,10 @@ export default function Checkout() {
     dispatch(setShippingDetails(details));
     try {
       const order = await createOrder.mutateAsync(buildOrderPayload(items, details));
+      // Спершу йдемо на сторінку успіху (передаємо замовлення у state, щоб не робити зайвий запит),
+      // і лише потім очищуємо кошик — інакше на мить мигне «Нічого оформлювати»
+      navigate(`/order-success/${order.id}`, { state: { order }, replace: true });
       dispatch(clearCart());
-      showToast(`Замовлення №${order.id} оформлено!`);
-      navigate("/catalog");
     } catch {
       // Помилку показуємо під формою (через createOrder.error), кошик лишається цілим
     }
