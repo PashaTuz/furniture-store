@@ -1,86 +1,85 @@
-import React, { useState } from 'react';
-import axios, { AxiosError } from 'axios';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { AxiosError } from "axios";
+import api from "../api/axios";
+import { useToast } from "../components/toast/ToastContext";
+import { registerSchema, type RegisterFormValues } from "../schemas/auth";
 
-const Register = () => {
-  // Стейт для зберігання даних форми
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  
-  // Стейт для виводу повідомлень про помилки (наприклад, "Email вже зайнятий")
-  const [error, setError] = useState('');
-  
-  // Хук для програмного переходу між сторінками
+const inputClass =
+  "w-full px-4 py-3 rounded-xl border bg-white focus:outline-none focus:ring-2 focus:ring-peach-500";
+
+export default function Register() {
   const navigate = useNavigate();
+  const { showToast } = useToast();
+  // Помилка від сервера (наприклад, «Користувач з таким email вже існує»)
+  const [serverError, setServerError] = useState("");
 
-  // Функція, яка спрацьовує при натисканні на кнопку "Зареєструватися"
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault(); // Зупиняємо стандартне перезавантаження сторінки браузером
-    
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<RegisterFormValues>({ resolver: zodResolver(registerSchema) });
+
+  const onSubmit = async ({ name, email, password }: RegisterFormValues) => {
+    setServerError("");
     try {
-      // Відправляємо POST-запит на бекенд з об'єктом даних нового користувача
-      await axios.post('http://localhost:5000/api/auth/register', {
-        name,
-        email,
-        password
-      });
-
-      // Якщо бекенд повернув 201 (успішно), показуємо повідомлення
-      alert('Реєстрація успішна! Тепер увійдіть у свій акаунт.');
-      
-      // Перенаправляємо користувача на сторінку логіну
-      navigate('/login'); 
-      
+      // confirmPassword на сервер не відправляємо — воно потрібне лише для перевірки у формі
+      await api.post("/auth/register", { name, email, password });
+      showToast("Реєстрація успішна! Тепер увійдіть у свій акаунт.");
+      navigate("/login");
     } catch (err) {
-      // Обробка помилок: приводимо тип до AxiosError, щоб прочитати відповідь сервера
       const axiosError = err as AxiosError<{ error: string }>;
-      
-      // Виводимо або конкретну помилку від сервера, або загальну фразу
-      setError(axiosError.response?.data?.error || 'Помилка при реєстрації');
+      setServerError(axiosError.response?.data?.error || "Помилка при реєстрації");
     }
   };
 
+  const fields = [
+    { name: "name", type: "text", placeholder: "Ваше ім'я", autoComplete: "name" },
+    { name: "email", type: "email", placeholder: "Email", autoComplete: "email" },
+    { name: "password", type: "password", placeholder: "Пароль", autoComplete: "new-password" },
+    { name: "confirmPassword", type: "password", placeholder: "Повторіть пароль", autoComplete: "new-password" },
+  ] as const;
+
   return (
-    <div style={{ maxWidth: '400px', margin: '50px auto', padding: '20px', border: '1px solid #ccc', borderRadius: '10px', backgroundColor: '#fff' }}>
-      <h2 style={{ textAlign: 'center' }}>Створити акаунт</h2>
-      
-      <form onSubmit={handleRegister}>
-        {/* Поле для імені */}
-        <input 
-          type="text" placeholder="Ваше ім'я" value={name} 
-          onChange={(e) => setName(e.target.value)} required 
-          style={{ width: '100%', padding: '10px', marginBottom: '10px' }}
-        />
-        
-        {/* Поле для пошти */}
-        <input 
-          type="email" placeholder="Email" value={email} 
-          onChange={(e) => setEmail(e.target.value)} required 
-          style={{ width: '100%', padding: '10px', marginBottom: '10px' }}
-        />
-        
-        {/* Поле для пароля */}
-        <input 
-          type="password" placeholder="Пароль" value={password} 
-          onChange={(e) => setPassword(e.target.value)} required 
-          style={{ width: '100%', padding: '10px', marginBottom: '10px' }}
-        />
+    <div className="max-w-md mx-auto mt-12 bg-white p-8 rounded-[2rem] border border-peach-100 shadow-sm">
+      <h1 className="text-2xl font-bold text-peach-900 text-center mb-6">Створити акаунт</h1>
 
-        {/* Якщо в стейті error є текст — виводимо його червоним кольором */}
-        {error && <p style={{ color: 'red', fontSize: '14px' }}>{error}</p>}
-        
-        <button type="submit" style={{ width: '100%', padding: '10px', backgroundColor: '#d4a373', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer' }}>
-          Зареєструватися
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-4">
+        {fields.map((field) => (
+          <div key={field.name}>
+            <input
+              type={field.type}
+              placeholder={field.placeholder}
+              autoComplete={field.autoComplete}
+              aria-invalid={errors[field.name] ? "true" : "false"}
+              className={`${inputClass} ${errors[field.name] ? "border-red-500" : "border-peach-100"}`}
+              {...register(field.name)}
+            />
+            {errors[field.name] && (
+              <p className="text-red-600 text-sm mt-1">{errors[field.name]?.message}</p>
+            )}
+          </div>
+        ))}
+
+        {serverError && <p className="text-red-600 text-sm">{serverError}</p>}
+
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="w-full bg-peach-500 hover:bg-peach-600 disabled:opacity-60 text-white font-bold py-3 rounded-xl transition-all active:scale-95"
+        >
+          {isSubmitting ? "Створюємо..." : "Зареєструватися"}
         </button>
-      </form>
 
-      {/* Посилання для тих, хто вже має акаунт */}
-      <p style={{ textAlign: 'center', marginTop: '15px' }}>
-        Вже маєте акаунт? <Link to="/login" style={{ color: '#d4a373' }}>Увійти</Link>
-      </p>
+        <p className="text-center text-peach-900/70">
+          Вже маєте акаунт?{" "}
+          <Link to="/login" className="text-peach-500 font-bold hover:text-peach-900">
+            Увійти
+          </Link>
+        </p>
+      </form>
     </div>
   );
-};
-
-export default Register;
+}
