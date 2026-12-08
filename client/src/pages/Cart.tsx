@@ -1,10 +1,15 @@
 import { Link } from "react-router-dom";
 import { useToast } from "../components/toast/ToastContext";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
-import { changeQuantity, clearCart, removeFromCart } from "../store/cartSlice";
+import { changeQuantity, clearCart, removeFromCart, selectCartCount, selectCartTotal } from "../store/cartSlice";
+
+// 10900 → «10 900» (пробіли між тисячами, як прийнято в українській локалі)
+const formatPrice = (value: number) => value.toLocaleString("uk-UA");
 
 export default function Cart() {
   const items = useAppSelector((state) => state.cart.items);
+  const total = useAppSelector(selectCartTotal);
+  const count = useAppSelector(selectCartCount);
   const dispatch = useAppDispatch();
   const { showToast } = useToast();
 
@@ -53,7 +58,7 @@ export default function Cart() {
                 {item.sizeName}
                 {item.colorName ? ` · ${item.colorName}` : ""}
               </p>
-              <p className="text-peach-500 font-bold">{item.price} грн</p>
+              <p className="text-peach-500 font-bold">{formatPrice(item.price)} грн</p>
             </div>
 
             <div className="flex items-center gap-2">
@@ -93,6 +98,14 @@ export default function Cart() {
           </li>
         ))}
       </ul>
+
+      {/* Підсумок: загальна кількість і сума */}
+      <div className="mt-8 bg-white p-6 rounded-2xl border border-peach-100 shadow-sm flex justify-between items-center">
+        <span className="text-peach-900/70">Товарів: {count}</span>
+        <p className="text-2xl font-extrabold text-peach-900">
+          Разом: <span className="text-peach-500">{formatPrice(total)} грн</span>
+        </p>
+      </div>
     </div>
   );
 }
