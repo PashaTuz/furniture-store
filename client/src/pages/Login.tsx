@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AxiosError } from "axios";
@@ -12,6 +12,8 @@ const inputClass =
 
 export default function Login() {
   const navigate = useNavigate();
+  // Якщо користувача перекинуло сюди з приватної сторінки — після входу повертаємо його туди
+  const from = (useLocation().state as { from?: { pathname: string } } | null)?.from?.pathname ?? "/";
   // Помилка від сервера (наприклад, «Невірний email або пароль»)
   const [serverError, setServerError] = useState("");
 
@@ -30,7 +32,7 @@ export default function Login() {
 
       saveSession(accessToken, refreshToken, user);
 
-      navigate("/");
+      navigate(from, { replace: true });
       // Перезавантажуємо, щоб Header заново прочитав користувача з localStorage
       window.location.reload();
     } catch (err) {
