@@ -47,6 +47,29 @@ export function buildOrderPayload(items: CartItem[], details: CheckoutDetails): 
   };
 }
 
+/** Мої замовлення (GET /orders/my-orders): сервер додає до позицій дані про товар. */
+export interface MyOrderItem extends OrderItem {
+  product?: { id: string; name: string };
+}
+export interface MyOrder extends Omit<Order, "items"> {
+  items: MyOrderItem[];
+}
+
+export async function fetchMyOrders(): Promise<MyOrder[]> {
+  const { data } = await api.get<MyOrder[]>("/orders/my-orders");
+  return data;
+}
+
+export const ORDER_STATUS_LABELS: Record<string, string> = {
+  PENDING: "Очікує обробки",
+  PAID: "Оплачено",
+  SHIPPED: "Відправлено",
+  DELIVERED: "Доставлено",
+  CANCELED: "Скасовано",
+};
+
+export const getStatusLabel = (status: string): string => ORDER_STATUS_LABELS[status] ?? status;
+
 export async function createOrder(payload: CreateOrderPayload): Promise<Order> {
   const { data } = await api.post<Order>("/orders", payload);
   return data;
