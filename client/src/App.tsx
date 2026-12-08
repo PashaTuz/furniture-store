@@ -12,7 +12,8 @@ import Product from "./pages/Product";
 import Profile from "./pages/Profile"; 
 import Admin from "./pages/Admin";     
 import Login from "./pages/Login";
-import Register from "./pages/Register"; // ✅ ДОДАНО: Імпорт сторінки реєстрації
+import Register from "./pages/Register";
+import Checkout from "./pages/Checkout"; // ✅ ДОДАНО: Імпорт сторінки реєстрації
 
 function App() {
   return (
@@ -47,6 +48,7 @@ function App() {
             */}
             <Route element={<ProtectedRoute />}>
               <Route path="/profile" element={<Profile />} />
+              <Route path="/checkout" element={<Checkout />} />
             </Route>
             
           </Routes>
