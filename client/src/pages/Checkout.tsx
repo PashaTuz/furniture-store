@@ -1,11 +1,13 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
-import { selectCartCount, selectCartTotal } from "../store/cartSlice";
-import { clearShippingDetails, setShippingDetails } from "../store/checkoutSlice";
+import { clearCart, selectCartCount, selectCartTotal } from "../store/cartSlice";
+import { setShippingDetails } from "../store/checkoutSlice";
 import { checkoutSchema, type CheckoutDetails, type CheckoutFormValues } from "../schemas/checkout";
 import { useToast } from "../components/toast/ToastContext";
+import { buildOrderPayload, getOrderErrorMessage } from "../api/orders";
+import { useCreateOrder } from "../hooks/useOrders";
 
 const inputClass =
   "w-full px-4 py-3 rounded-xl border bg-white focus:outline-none focus:ring-2 focus:ring-peach-500";
@@ -18,6 +20,8 @@ export default function Checkout() {
   const saved = useAppSelector((state) => state.checkout.details);
   const dispatch = useAppDispatch();
   const { showToast } = useToast();
+  const navigate = useNavigate();
+  const createOrder = useCreateOrder();
 
   const {
     register,
@@ -41,9 +45,17 @@ export default function Checkout() {
     );
   }
 
-  const onSubmit = (details: CheckoutDetails) => {
+  const onSubmit = async (details: CheckoutDetails) => {
+    // Запам'ятовуємо дані доставки: якщо замовлення не вийде, вводити їх знову не доведеться
     dispatch(setShippingDetails(details));
-    showToast("Дані доставки збережено");
+    try {
+      const order = await createOrder.mutateAsync(buildOrderPayload(items, details));
+      dispatch(clearCart());
+      showToast(`Замовлення №${order.id} оформлено!`);
+      navigate("/catalog");
+    } catch {
+      // Помилку показуємо під формою (через createOrder.error), кошик лишається цілим
+    }
   };
 
   const field = (name: keyof CheckoutFormValues, label: string, props: React.ComponentProps<"input"> = {}) => (
@@ -85,21 +97,19 @@ export default function Checkout() {
             {errors.comment && <p className="text-red-600 text-sm mt-1">{errors.comment.message}</p>}
           </div>
 
-          <button
-            type="submit"
-            className="w-full bg-peach-500 hover:bg-peach-600 text-white font-bold py-3 rounded-xl transition-all active:scale-95"
-          >
-            Підтвердити дані
-          </button>
-
-          {saved && (
-            <p className="text-sm text-peach-900/70" role="note">
-              ✓ Дані збережено: {saved.city}, {saved.address}, {saved.phone}.{" "}
-              <button type="button" className="underline" onClick={() => dispatch(clearShippingDetails())}>
-                Скинути
-              </button>
+          {createOrder.isError && (
+            <p role="alert" className="text-red-600 text-sm">
+              {getOrderErrorMessage(createOrder.error)}
             </p>
           )}
+
+          <button
+            type="submit"
+            disabled={createOrder.isPending}
+            className="w-full bg-peach-500 hover:bg-peach-600 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold py-3 rounded-xl transition-all active:scale-95"
+          >
+            {createOrder.isPending ? "Оформлюємо..." : "Оформити замовлення"}
+          </button>
         </form>
 
         <aside className="md:col-span-2 bg-white p-6 rounded-2xl border border-peach-100 shadow-sm h-fit">

@@ -1,10 +1,22 @@
-import { describe, expect, it } from "vitest";
-import { screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Route, Routes } from "react-router-dom";
 import Checkout from "./Checkout";
+import api from "../api/axios";
 import { renderWithProviders, sampleItem } from "../test/utils";
 
-const pouf = sampleItem({ key: "p2:s1:c1", productId: "p2", name: "Пуф", price: 3790, quantity: 2 });
+vi.mock("../api/axios", () => ({ default: { post: vi.fn() } }));
+const post = vi.mocked(api.post);
+
+const pouf = sampleItem({ key: "p2:s1:c1", productId: "p2", sizeId: "s9", name: "Пуф", price: 3790, quantity: 2 });
+const page = (
+  <Routes>
+    <Route path="/checkout" element={<Checkout />} />
+    <Route path="/catalog" element={<p>catalog page</p>} />
+  </Routes>
+);
+const render = (items = [sampleItem(), pouf]) => renderWithProviders(page, items, "/checkout");
 
 async function fillForm(v: { city?: string; address?: string; phone?: string; comment?: string }) {
   if (v.city) await userEvent.type(screen.getByLabelText("Місто"), v.city);
@@ -12,59 +24,104 @@ async function fillForm(v: { city?: string; address?: string; phone?: string; co
   if (v.phone) await userEvent.type(screen.getByLabelText("Телефон"), v.phone);
   if (v.comment) await userEvent.type(screen.getByLabelText(/Коментар/), v.comment);
 }
-const submit = () => userEvent.click(screen.getByRole("button", { name: "Підтвердити дані" }));
+const submit = () => userEvent.click(screen.getByRole("button", { name: /Оформити замовлення|Оформлюємо/ }));
+const goodForm = { city: "Варшава", address: "вул. Квіткова 12", phone: "+48 600 123 456" };
+
+// Відхилення через thenable: vitest не бачить зайвого необробленого rejection
+const rejecting = (error: unknown) => ({ then: (_ok: unknown, fail: (e: unknown) => void) => fail(error) }) as unknown as Promise<never>;
 
 describe("Checkout", () => {
+  beforeEach(() => {
+    post.mockReset();
+  });
+
   it("порожній кошик -> повідомлення замість форми", () => {
-    renderWithProviders(<Checkout />);
+    render([]);
     expect(screen.getByText("Нічого оформлювати")).toBeInTheDocument();
     expect(screen.queryByLabelText("Місто")).not.toBeInTheDocument();
   });
 
   it("показує склад замовлення і суму", () => {
-    renderWithProviders(<Checkout />, [sampleItem(), pouf]);
+    render();
     expect(screen.getByText(/Rodos light/)).toBeInTheDocument();
     expect(screen.getByText(/Разом \(3\)/).parentElement?.textContent?.replace(/\s/g, " ")).toContain("18 480 грн");
   });
 
-  it("порожня форма показує помилки і нічого не зберігає", async () => {
-    const { store } = renderWithProviders(<Checkout />, [sampleItem()]);
+  it("порожня форма показує помилки і не йде на сервер", async () => {
+    render();
     await submit();
     expect(await screen.findByText("Вкажіть місто")).toBeInTheDocument();
     expect(screen.getByText("Вкажіть номер телефону")).toBeInTheDocument();
-    expect(store.getState().checkout.details).toBeNull();
+    expect(post).not.toHaveBeenCalled();
   });
 
   it("некоректний телефон не проходить", async () => {
-    renderWithProviders(<Checkout />, [sampleItem()]);
-    await fillForm({ city: "Київ", address: "вул. Хрещатик 1", phone: "12345" });
+    render();
+    await fillForm({ ...goodForm, phone: "12345" });
     await submit();
     expect(await screen.findByText("Номер має містити від 9 до 15 цифр")).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
   });
 
-  it("правильні дані зберігаються в Redux з нормалізованим телефоном", async () => {
-    const { store } = renderWithProviders(<Checkout />, [sampleItem()]);
-    await fillForm({ city: "Варшава", address: "вул. Квіткова 12", phone: "+48 600 123 456", comment: "Дзвоніть після 18" });
+  it("успіх: відправляє правильне тіло, очищає кошик і веде в каталог", async () => {
+    post.mockResolvedValue({ data: { id: 42, total: 18480 } });
+    const { store } = render();
+    await fillForm({ ...goodForm, comment: "Після 18" });
     await submit();
-    await screen.findByRole("status");
-    expect(store.getState().checkout.details).toEqual({
-      city: "Варшава", address: "вул. Квіткова 12", phone: "+48600123456", comment: "Дзвоніть після 18",
+    expect(await screen.findByText("catalog page")).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith("/orders", {
+      shippingAddress: "Варшава, вул. Квіткова 12; тел.: +48600123456; коментар: Після 18",
+      items: [
+        { productId: "p1", sizeId: "s1", quantity: 1 },
+        { productId: "p2", sizeId: "s9", quantity: 2 },
+      ],
     });
-    expect(screen.getByRole("note")).toHaveTextContent("+48600123456");
+    expect(store.getState().cart.items).toEqual([]);
+    expect(screen.getByRole("status")).toHaveTextContent("Замовлення №42 оформлено");
   });
 
-  it("поле з помилкою має aria-invalid", async () => {
-    renderWithProviders(<Checkout />, [sampleItem()]);
+  it("помилка сервера: показує її, кошик НЕ очищується, дані форми лишаються", async () => {
+    post.mockImplementation(() => rejecting(Object.assign(new Error("400"), { response: { status: 400, data: { error: "Адреса доставки занадто коротка" } } })));
+    const { store } = render();
+    await fillForm(goodForm);
     await submit();
-    await screen.findByText("Вкажіть місто");
-    expect(screen.getByLabelText("Місто")).toHaveAttribute("aria-invalid", "true");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Адреса доставки занадто коротка");
+    expect(store.getState().cart.items).toHaveLength(2);
+    expect(screen.getByLabelText("Місто")).toHaveValue("Варшава");
+    expect(screen.queryByText("catalog page")).not.toBeInTheDocument();
   });
 
-  it("«Скинути» прибирає збережені дані", async () => {
-    const { store } = renderWithProviders(<Checkout />, [sampleItem()]);
-    await fillForm({ city: "Київ", address: "вул. Хрещатик 1", phone: "600123456" });
+  it("помилка мережі показує повідомлення про зв'язок", async () => {
+    post.mockImplementation(() => rejecting(new Error("Network Error")));
+    render();
+    await fillForm(goodForm);
     await submit();
-    await userEvent.click(await screen.findByRole("button", { name: "Скинути" }));
-    expect(store.getState().checkout.details).toBeNull();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Немає зв'язку");
+  });
+
+  it("під час запиту кнопка заблокована (захист від подвійного замовлення)", async () => {
+    let resolveOrder: (v: unknown) => void = () => {};
+    post.mockImplementation(() => new Promise((res) => { resolveOrder = res; }));
+    render();
+    await fillForm(goodForm);
+    await submit();
+    const button = await screen.findByRole("button", { name: "Оформлюємо..." });
+    expect(button).toBeDisabled();
+    await userEvent.click(button);
+    expect(post).toHaveBeenCalledTimes(1);
+    resolveOrder({ data: { id: 1 } });
+    await waitFor(() => expect(screen.getByText("catalog page")).toBeInTheDocument());
+  });
+
+  it("після помилки можна спробувати ще раз", async () => {
+    post.mockImplementationOnce(() => rejecting(new Error("Network Error")));
+    post.mockResolvedValueOnce({ data: { id: 5 } });
+    render();
+    await fillForm(goodForm);
+    await submit();
+    await screen.findByRole("alert");
+    await submit();
+    expect(await screen.findByText("catalog page")).toBeInTheDocument();
+    expect(post).toHaveBeenCalledTimes(2);
   });
 });
