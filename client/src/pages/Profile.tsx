@@ -1,16 +1,15 @@
 import { useNavigate } from "react-router-dom";
+import { clearSession, getUser } from "../auth/tokenStorage";
 
 export default function Profile() {
   const navigate = useNavigate();
 
   // 1. Отримуємо дані користувача, які ми зберегли в Login.tsx
-  const userString = localStorage.getItem('user');
-  const user = userString ? JSON.parse(userString) : null;
+  const user = getUser();
 
   // 2. Функція для виходу з акаунта
   const handleLogout = () => {
-    localStorage.removeItem('token'); // Видаляємо ключ доступу
-    localStorage.removeItem('user');  // Видаляємо дані юзера
+    clearSession(); // Видаляємо токени (access і refresh) та дані юзера
     navigate('/login');               // Перекидаємо на вхід
     window.location.reload();         // Оновлюємо інтерфейс
   };
