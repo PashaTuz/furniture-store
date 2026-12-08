@@ -1,4 +1,5 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import { loadCartItems } from "./cartStorage";
 
 /** Один рядок у кошику: товар + вибраний розмір (і, за потреби, колір). */
 export interface CartItem {
@@ -21,7 +22,8 @@ interface CartState {
   items: CartItem[];
 }
 
-const initialState: CartState = { items: [] };
+// Початковий стан беремо з localStorage, щоб кошик пережив перезавантаження сторінки
+const initialState: CartState = { items: loadCartItems() };
 
 export const makeCartKey = (productId: string, sizeId: string, colorId: string | null) =>
   `${productId}:${sizeId}:${colorId ?? "none"}`;
