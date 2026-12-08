@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AxiosError } from "axios";
 import api from "../api/axios";
+import { saveSession } from "../auth/tokenStorage";
 import { loginSchema, type LoginFormValues } from "../schemas/auth";
 
 const inputClass =
@@ -27,9 +28,7 @@ export default function Login() {
       const response = await api.post("/auth/login", values);
       const { accessToken, refreshToken, user } = response.data;
 
-      localStorage.setItem("token", accessToken);
-      localStorage.setItem("refreshToken", refreshToken);
-      localStorage.setItem("user", JSON.stringify(user));
+      saveSession(accessToken, refreshToken, user);
 
       navigate("/");
       // Перезавантажуємо, щоб Header заново прочитав користувача з localStorage

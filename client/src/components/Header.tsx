@@ -1,5 +1,6 @@
 import { useState} from "react"; 
 import { Link, useNavigate } from "react-router-dom"; 
+import { clearSession, getUser } from "../auth/tokenStorage";
 import { useAppSelector } from "../store/hooks";
 import { selectCartCount } from "../store/cartSlice";
 
@@ -15,13 +16,11 @@ export default function Header() {
 
   // 1. АВТОРИЗАЦІЯ: Дістаємо дані про користувача з пам'яті браузера.
   // localStorage.getItem повертає рядок, тому ми перетворюємо його назад в об'єкт через JSON.parse.
-  const userString = localStorage.getItem('user');
-  const user = userString ? JSON.parse(userString) : null;
+  const user = getUser();
 
   // 2. ЛОГІКА ВИХОДУ: Очищаємо всі сліди користувача.
   const handleLogout = () => {
-    localStorage.removeItem('token'); // Видаляємо ключ доступу
-    localStorage.removeItem('user');  // Видаляємо дані профілю
+    clearSession(); // Видаляємо токени (access і refresh) та дані профілю
     setIsOpen(false);                 // Закриваємо мобільне меню
     navigate('/login');               // Перекидаємо на сторінку входу
     window.location.reload();         // Жорстке оновлення сторінки, щоб скинути всі стани (стейт)
