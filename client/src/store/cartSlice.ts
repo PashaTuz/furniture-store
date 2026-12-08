@@ -67,3 +67,8 @@ export default cartSlice.reducer;
 // Селектор: загальна кількість штук (для бейджа в хедері)
 export const selectCartCount = (state: { cart: CartState }) =>
   state.cart.items.reduce((sum, i) => sum + i.quantity, 0);
+
+// Селектор: загальна сума кошика (ціна × кількість по всіх рядках).
+// Округлюємо до копійок, щоб уникнути похибок дробових чисел (0.1 + 0.2).
+export const selectCartTotal = (state: { cart: CartState }) =>
+  Math.round(state.cart.items.reduce((sum, i) => sum + i.price * i.quantity, 0) * 100) / 100;
