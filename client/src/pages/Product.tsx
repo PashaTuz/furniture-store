@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useProduct } from "../hooks/useProducts";
+import { useAppDispatch } from "../store/hooks";
+import { addToCart } from "../store/cartSlice";
 import ProductPageSkeleton from "../components/ProductPageSkeleton";
 import { getMinPrice, getProductImage } from "../utils/product";
 
@@ -9,6 +11,7 @@ export default function Product() {
   const { id } = useParams();
   // Дані товару завантажує React Query (кеш, loading і error всередині)
   const { data: product, isLoading, isError } = useProduct(id);
+  const dispatch = useAppDispatch();
   // Вибір зберігаємо разом з id товару, тож при переході на інший товар він скидається сам
   const [selection, setSelection] = useState<{
     productId: string | undefined;
@@ -23,6 +26,8 @@ export default function Product() {
   }, [id]);
 
   // Картинки, які не завантажились (немає файлу) — для них показуємо кружечок з кольором
+  // Короткий підтверджувальний стан кнопки після додавання
+  const [added, setAdded] = useState(false);
   const [brokenImages, setBrokenImages] = useState<string[]>([]);
 
   if (isLoading) return <ProductPageSkeleton />;
@@ -40,6 +45,28 @@ export default function Product() {
     selectedColor?.imageUrl && !brokenImages.includes(selectedColor.imageUrl) ? selectedColor.imageUrl : null;
   const mainImage = colorImage ?? getProductImage(product);
   const minPrice = getMinPrice(product);
+
+  // Розмір обов'язковий (від нього залежить ціна). Колір — лише якщо в товару вони є.
+  const needsColor = product.colors.length > 0;
+  const canAdd = selectedSize !== null && (!needsColor || selectedColor !== null);
+
+  const handleAddToCart = () => {
+    if (!selectedSize) return;
+    dispatch(
+      addToCart({
+        productId: product.id,
+        name: product.name,
+        sizeId: selectedSize.id,
+        sizeName: selectedSize.name,
+        colorId: selectedColor?.id ?? null,
+        colorName: selectedColor?.name ?? null,
+        price: selectedSize.price,
+        image: mainImage ?? null,
+      }),
+    );
+    setAdded(true);
+    window.setTimeout(() => setAdded(false), 1500);
+  };
 
   return (
     <div className="max-w-5xl mx-auto p-6">
@@ -142,6 +169,15 @@ export default function Product() {
               </ul>
             </div>
           )}
+
+          <button
+            type="button"
+            disabled={!canAdd}
+            onClick={handleAddToCart}
+            className="mt-8 w-full bg-peach-500 hover:bg-peach-600 disabled:bg-peach-200 disabled:cursor-not-allowed text-white font-bold py-4 rounded-2xl transition-all active:scale-95"
+          >
+            {added ? "Додано ✓" : canAdd ? "Додати в кошик" : needsColor ? "Оберіть колір і розмір" : "Оберіть розмір"}
+          </button>
         </div>
       </div>
     </div>
