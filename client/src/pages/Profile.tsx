@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { clearSession, getUser } from "../auth/tokenStorage";
+import MyOrders from "../components/MyOrders";
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -24,6 +25,7 @@ export default function Profile() {
   }
 
   return (
+    <div className="max-w-3xl mx-auto pb-10">
     <div className="max-w-md mx-auto mt-10 p-6 bg-white rounded-3xl shadow-lg border border-orange-100">
       <div className="text-center">
         {/* Аватар-заглушка */}
@@ -61,6 +63,9 @@ export default function Profile() {
           Вийти з профілю
         </button>
       </div>
+    </div>
+
+    <MyOrders />
     </div>
   );
 }
