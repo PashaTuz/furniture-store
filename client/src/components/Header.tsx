@@ -1,10 +1,15 @@
 import { useState} from "react"; 
 import { Link, useNavigate } from "react-router-dom"; 
+import { useAppSelector } from "../store/hooks";
+import { selectCartCount } from "../store/cartSlice";
 
 export default function Header() {
   // Керує відкриттям/закриттям бокової панелі (бургер-меню)
   const [isOpen, setIsOpen] = useState(false);
   
+  // Кількість штук у кошику (з Redux) — показуємо біля кнопки «Кошик»
+  const cartCount = useAppSelector(selectCartCount);
+
   // Хук для перенаправлення користувача між сторінками
   const navigate = useNavigate();
 
@@ -57,7 +62,7 @@ export default function Header() {
 
           {/* КНОПКА КОШИКА (завжди видима) */}
           <Link to="/cart" className="bg-peach-500 text-white px-5 py-2 rounded-full font-bold shadow-md hover:bg-peach-600 transition-all active:scale-95 text-sm">
-            Кошик
+            Кошик{cartCount > 0 && ` (${cartCount})`}
           </Link>
         </div>
       </header>
