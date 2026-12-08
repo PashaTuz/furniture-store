@@ -1,12 +1,12 @@
 import { Navigate, Outlet } from "react-router-dom";
+import { getUser } from "../auth/tokenStorage";
 
 interface ProtectedRouteProps {
   requiredRole?: string;
 }
 
 const ProtectedRoute = ({ requiredRole }: ProtectedRouteProps) => {
-  const userString = localStorage.getItem("user");
-  const user = userString ? JSON.parse(userString) : null;
+  const user = getUser();
 
   // 1. Якщо користувач взагалі не залогінений — на сторінку входу
   if (!user) {
