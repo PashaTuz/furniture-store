@@ -1,10 +1,12 @@
 import { Link } from "react-router-dom";
+import { useToast } from "../components/toast/ToastContext";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { changeQuantity, clearCart, removeFromCart } from "../store/cartSlice";
 
 export default function Cart() {
   const items = useAppSelector((state) => state.cart.items);
   const dispatch = useAppDispatch();
+  const { showToast } = useToast();
 
   if (items.length === 0) {
     return (
@@ -23,7 +25,10 @@ export default function Cart() {
         <h1 className="text-3xl font-bold text-peach-900">🛒 Ваш кошик</h1>
         <button
           type="button"
-          onClick={() => dispatch(clearCart())}
+          onClick={() => {
+            dispatch(clearCart());
+            showToast("Кошик очищено", "info");
+          }}
           className="text-sm text-peach-900/60 hover:text-red-600 transition-colors"
         >
           Очистити кошик
@@ -77,7 +82,10 @@ export default function Cart() {
             <button
               type="button"
               aria-label={`Видалити ${item.name} з кошика`}
-              onClick={() => dispatch(removeFromCart(item.key))}
+              onClick={() => {
+                dispatch(removeFromCart(item.key));
+                showToast(`«${item.name}» видалено з кошика`, "info");
+              }}
               className="text-peach-900/50 hover:text-red-600 transition-colors text-xl px-2"
             >
               ✕
