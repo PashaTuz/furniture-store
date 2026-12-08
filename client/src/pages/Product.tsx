@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useProduct } from "../hooks/useProducts";
+import { useToast } from "../components/toast/ToastContext";
 import { useAppDispatch } from "../store/hooks";
 import { addToCart } from "../store/cartSlice";
 import ProductPageSkeleton from "../components/ProductPageSkeleton";
@@ -12,6 +13,7 @@ export default function Product() {
   // Дані товару завантажує React Query (кеш, loading і error всередині)
   const { data: product, isLoading, isError } = useProduct(id);
   const dispatch = useAppDispatch();
+  const { showToast } = useToast();
   // Вибір зберігаємо разом з id товару, тож при переході на інший товар він скидається сам
   const [selection, setSelection] = useState<{
     productId: string | undefined;
@@ -64,6 +66,7 @@ export default function Product() {
         image: mainImage ?? null,
       }),
     );
+    showToast(`«${product.name}» додано в кошик`);
     setAdded(true);
     window.setTimeout(() => setAdded(false), 1500);
   };
