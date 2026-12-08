@@ -1,9 +1,10 @@
 import { configureStore } from "@reduxjs/toolkit";
 import cartReducer from "./cartSlice";
+import checkoutReducer from "./checkoutSlice";
 import { saveCartItems } from "./cartStorage";
 
 export const store = configureStore({
-  reducer: { cart: cartReducer },
+  reducer: { cart: cartReducer, checkout: checkoutReducer },
 });
 
 // Після кожної зміни стору записуємо кошик у localStorage

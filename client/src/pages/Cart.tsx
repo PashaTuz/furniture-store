@@ -106,6 +106,13 @@ export default function Cart() {
           Разом: <span className="text-peach-500">{formatPrice(total)} грн</span>
         </p>
       </div>
+
+      <Link
+        to="/checkout"
+        className="mt-4 block w-full bg-peach-500 hover:bg-peach-600 text-white text-center font-bold py-4 rounded-2xl transition-all active:scale-95"
+      >
+        Оформити замовлення
+      </Link>
     </div>
   );
 }

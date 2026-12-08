@@ -52,4 +52,14 @@ describe("Cart", () => {
     const row = screen.getByRole("listitem");
     expect(within(row).getByRole("link", { name: /Rodos light/ })).toHaveAttribute("href", "/product/p1");
   });
+
+  it("є кнопка «Оформити замовлення», що веде на /checkout", () => {
+    renderWithProviders(<Cart />, [sampleItem()]);
+    expect(screen.getByRole("link", { name: "Оформити замовлення" })).toHaveAttribute("href", "/checkout");
+  });
+
+  it("порожній кошик не показує кнопку оформлення", () => {
+    renderWithProviders(<Cart />);
+    expect(screen.queryByRole("link", { name: "Оформити замовлення" })).not.toBeInTheDocument();
+  });
 });
